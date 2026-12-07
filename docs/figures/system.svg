@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="520" rx="16" fill="#ffffff"/>
+
+  <!-- column labels -->
+  <text x="130" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b" letter-spacing="1.5">ON THE USER</text>
+  <text x="500" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b" letter-spacing="1.5">CLOUD BACKEND</text>
+  <text x="865" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b" letter-spacing="1.5">MODEL</text>
+
+  <!-- glasses -->
+  <rect x="30" y="60" width="200" height="150" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="130" y="92" text-anchor="middle" font-size="18" font-weight="700" fill="#1e3a8a">Glasses</text>
+  <text x="130" y="114" text-anchor="middle" font-size="13" fill="#1e40af">XIAO ESP32-S3</text>
+  <text x="130" y="144" text-anchor="middle" font-size="13" fill="#334155">RGB camera (OV2640)</text>
+  <text x="130" y="164" text-anchor="middle" font-size="13" fill="#334155">Thermal (MLX90640)</text>
+  <text x="130" y="184" text-anchor="middle" font-size="13" fill="#334155">IMU (MPU-6050)</text>
+
+  <!-- phone -->
+  <rect x="30" y="250" width="200" height="150" rx="14" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text x="130" y="282" text-anchor="middle" font-size="18" font-weight="700" fill="#14532d">Phone</text>
+  <text x="130" y="304" text-anchor="middle" font-size="13" fill="#166534">iOS app or Safari /test</text>
+  <text x="130" y="334" text-anchor="middle" font-size="13" fill="#334155">Push-to-talk mic</text>
+  <text x="130" y="354" text-anchor="middle" font-size="13" fill="#334155">Speaker (spoken replies)</text>
+  <text x="130" y="374" text-anchor="middle" font-size="13" fill="#334155">Camera + compass (field test)</text>
+
+  <!-- backend -->
+  <rect x="330" y="60" width="340" height="340" rx="14" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+  <text x="500" y="92" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">FastAPI on Fly.io</text>
+  <rect x="352" y="112" width="296" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="500" y="138" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">Canonicalise frames once</text>
+  <text x="500" y="158" text-anchor="middle" font-size="12" fill="#475569">rotate at ingest, never again downstream</text>
+  <rect x="352" y="186" width="296" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="500" y="212" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">Pin a fresh frame to every question</text>
+  <text x="500" y="232" text-anchor="middle" font-size="12" fill="#475569">latest frame, only if under 3 s old</text>
+  <rect x="352" y="260" width="296" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="500" y="286" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">Trial recorder</text>
+  <text x="500" y="306" text-anchor="middle" font-size="12" fill="#475569">every turn, frame and config the model saw</text>
+  <text x="500" y="352" text-anchor="middle" font-size="12" fill="#475569">one stateful machine · stops when idle</text>
+  <text x="500" y="372" text-anchor="middle" font-size="12" fill="#475569">persistent /data volume</text>
+
+  <!-- gemini -->
+  <rect x="770" y="150" width="200" height="120" rx="14" fill="#faf5ff" stroke="#a855f7" stroke-width="2"/>
+  <text x="870" y="190" text-anchor="middle" font-size="18" font-weight="700" fill="#581c87">Gemini Live</text>
+  <text x="870" y="214" text-anchor="middle" font-size="13" fill="#6b21a8">multimodal, streaming</text>
+  <text x="870" y="234" text-anchor="middle" font-size="13" fill="#334155">image + speech in</text>
+  <text x="870" y="254" text-anchor="middle" font-size="13" fill="#334155">spoken answer out</text>
+
+  <!-- archive -->
+  <rect x="330" y="430" width="340" height="70" rx="14" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+  <text x="500" y="460" text-anchor="middle" font-size="16" font-weight="700" fill="#7c2d12">Trial archive → R2</text>
+  <text x="500" y="482" text-anchor="middle" font-size="12" fill="#9a3412">auto-scorer (Gemini judge) · /trials viewer</text>
+
+  <!-- arrows -->
+  <line x1="232" y1="135" x2="326" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="279" y="124" text-anchor="middle" font-size="11" fill="#475569">one WebSocket</text>
+  <text x="279" y="152" text-anchor="middle" font-size="11" fill="#475569">camera + thermal</text>
+
+  <line x1="232" y1="315" x2="326" y2="315" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="279" y="304" text-anchor="middle" font-size="11" fill="#475569">/ws_audio</text>
+  <text x="279" y="332" text-anchor="middle" font-size="11" fill="#475569">speech · reply</text>
+
+  <line x1="672" y1="210" x2="766" y2="210" stroke="#475569" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <line x1="500" y1="402" x2="500" y2="426" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+</svg>

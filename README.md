@@ -1,216 +1,192 @@
+<div align="center">
+
 # AI Smart Glasses for Blind and Low-Vision Navigation
 
-Wearable glasses that describe surroundings and give spoken navigation guidance to blind and low-vision (BLV) users, using on-device sensors and a multimodal AI model.
+**Ask a question out loud. Get a spoken answer about what's actually in front of you.**
 
-**BMCC undergraduate research** · Advisor: Prof. Hao Tang · Participant testing in partnership with **VISIONS/Services for the Blind and Visually Impaired**, NYC.
+Wearable camera glasses + a cloud backend + Gemini Live, built and field-tested by an undergraduate research team at BMCC (CUNY).
 
-> **New here? Read [`ONBOARDING.md`](./ONBOARDING.md) first, then [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md).**
-> `PROJECT_CONTEXT.md` holds the design decisions and known failure modes. The code will not tell you why it's shaped this way.
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](#-quick-start)
+[![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)](#-how-it-works)
+[![ESP32-S3](https://img.shields.io/badge/ESP32--S3-firmware-E7352C?logo=espressif&logoColor=white)](#-hardware)
+[![Gemini Live](https://img.shields.io/badge/Gemini_Live-multimodal-8E75B2?logo=googlegemini&logoColor=white)](#-how-it-works)
+[![Fly.io](https://img.shields.io/badge/deployed_on-Fly.io-7B3BE2)](#-quick-start)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
 
----
+[How it works](#-how-it-works) • [What we found](#-what-we-found) • [Research tooling](#-research-tooling) • [Quick start](#-quick-start) • [Hardware](#-hardware) • [Team](#-team)
 
-## How it works
+</div>
 
-```
-┌─────────────────────────────┐
-│  GLASSES  (XIAO ESP32-S3)   │
-│  camera · thermal · IMU     │
-│  mic · speaker              │
-└──────────────┬──────────────┘
-               │  2 persistent WebSockets
-               │  wsCamThermal  ·  wsAud
-               ▼
-┌─────────────────────────────┐         ┌──────────────────┐
-│  BACKEND  (FastAPI, Fly.io) │ ◄─────► │  Gemini Live API │
-│  stateful singleton         │         │  scene guidance  │
-└──────────────┬──────────────┘         └──────────────────┘
-               │
-               ▼
-┌─────────────────────────────┐
-│  RESEARCHER DASHBOARD       │
-│  Session · Diagnostics      │
-└─────────────────────────────┘
-```
-
-The device streams camera, thermal, and audio to the backend. The backend forwards them to Google's Gemini Live API, which returns spoken guidance streamed back to the device speaker. A browser dashboard lets a researcher monitor and control a live session.
-
-**The backend is a stateful singleton.** It holds live sockets and session state in memory. It cannot be horizontally scaled — one machine only.
+> [!IMPORTANT]
+> This is a **research prototype**, not an assistive product. It is tested indoors, under supervision, with a researcher present. Do not rely on it for unsupervised navigation.
 
 ---
 
-## Hardware
+## 🔥 Latest updates
 
-| Component | Part | Role |
+| When | Milestone |
+|---|---|
+| 🆕 2026.11 | **Field test from a browser.** Open `/test` in Safari and the phone's camera, mic and compass run a full trial. Nothing to install. Push-to-talk now ends each turn explicitly, so replies arrive every time. |
+| 🗺️ 2026.11 | **Landmark maps.** Stand at a spot, point the phone, name a landmark. The map (with compass bearings) can be sent with each question as an experimental condition. |
+| 🧪 2026.10 | **Trial archive.** Every turn, the exact frame the model saw, and the settings in force are recorded, auto-scored by a Gemini judge, and backed up to R2. Conditions (like frame pinning on/off) are set per trial, so both arms of an experiment run on one deploy. |
+| 📌 2026.10 | **Pin a fresh frame to every question.** Our fix for stale answers (see below). |
+| 👥 2026.08 | **First two pilot sessions** with blind and low-vision participants (VISIONS, NYC and BMCC). 72 logged cases grouped into 15 recurring failure patterns. |
+| 🔊 2026.07 | **Full voice loop on real hardware:** mic → model → speaker, with camera and thermal streaming over one shared WebSocket. |
+| 🌱 2026.06 | **Forked** from [OpenAIglasses_for_Navigation](https://github.com/AI-FanGe/OpenAIglasses_for_Navigation) and rebuilt for English, the cloud, and Gemini Live. |
+
+## ✅ Status at a glance
+
+| Part | Status | Where |
 |---|---|---|
-| MCU | XIAO ESP32-S3 Sense | Dual-core 240 MHz, WiFi, 8 MB PSRAM |
-| Camera | OV2640 | Scene capture |
-| Thermal | MLX90640 (24×32) | Thermal array |
-| IMU | MPU-6050 (GY-521 breakout, I2C) | Orientation / motion — replaced ICM42688/SPI; `compile.ino`'s file header comment still says ICM42688, code does not |
-| Mic | PDM | User speech |
-| Speaker | MAX98357A (I2S) | Guidance playback |
-
-Wiring: [`wiring_diagram.png`](./wiring_diagram.png) — **not yet committed.** The lead has this file locally and will add it; link is left in place for when it lands.
-
----
-
-## Repository layout
-
-All paths below confirmed against the working tree.
-
-### Firmware
-| File | Role |
-|---|---|
-| `compile/compile.ino` | Entire device firmware — capture loop, both WebSocket clients, I2S playback, sensor reads |
-| `compile/ArduinoWebsockets.h`, `compile/tiny_websockets/`, and `compile/websockets_*.cpp` | Sketch-local patched fork of ArduinoWebsockets 0.5.4 |
-
-#### Vendored ArduinoWebsockets fork
-
-The firmware vendors ArduinoWebsockets 0.5.4 directly under `compile/` and
-includes it explicitly from `compile.ino`. Arduino compiles the vendored root
-`.cpp` files as part of the sketch, and the sketch-root include resolves its
-`tiny_websockets/` headers without consulting Library Manager. Do not replace it with the Library Manager
-copy: upstream 0.5.4 discards the byte count returned by ESP32
-`NetworkClient::write()` and then reports every WebSocket frame as successfully
-sent. A zero or partial TCP write can therefore leave an incomplete frame on
-the stream and desynchronize the receiver.
-
-The vendored fork makes the ESP transport require `written == requested`. It
-closes the TCP client after a zero or partial write, and the WebSocket endpoint
-propagates the closed transport as a failed `sendBinary()` or `ping()` call.
-The remaining source is unchanged from ArduinoWebsockets 0.5.4. Its upstream
-license is retained at `compile/ArduinoWebsockets-LICENSE.txt`.
-
-### Backend (Python / FastAPI)
-| File | Role |
-|---|---|
-| `app_main.py` | Main application (4,140 lines). All HTTP endpoints and WebSocket handlers |
-| `gemini_live_client.py` | Google Gemini Live API session management |
-| `stability_runtime.py` | Dependency-free wire-protocol / message-parsing primitives shared by the backend and its tests (mic-loss control frames, camera/thermal/IMU/status struct layouts) — not strictly "stability-mode flags," but does back the STABILITY_MODE-era hardening |
-| `perception_orientation.py` | Orientation / spatial reasoning helpers |
-| `vision_intent.py` | Phrase-level checks for whether an utterance needs a camera frame (`is_hand_perception_request`, `is_target_directed_request`). Pure string matching with no detector vocabulary; used by `is_explicit_vision_request()` in `app_main.py`. Tests in `tests/test_vision_intent.py`. |
-| `vision_backend.py` | **Hard dependency — imported unconditionally** at `app_main.py:253`, unlike the torch/mediapipe/dashscope imports a few lines above it, which are wrapped in `try/except` and degrade gracefully when absent. `vision_backend.py` has no such guard: if it or its dependencies are missing, the server fails to start. It's a switch point that reads `MODEL_BACKEND` (`gemini` → `gemini_client.py`, or `qwen` → loads a local Qwen2.5-Omni-3B onto MPS) and re-exports `stream_chat`/`OmniStreamPiece`. Note this is a **separate env var from `AI_BACKEND`** (see "Running locally") — `AI_BACKEND` picks the primary conversational pipeline (`gemini_live`/`gemini_regular`/`qwen`), `MODEL_BACKEND` picks what `vision_backend.py` re-exports for the non-`gemini_live` code paths. `requirements-cloud.txt` pins Pillow specifically because `gemini_client.py` (the default backend this module imports) decodes images via `PIL.Image`. **Omitted from the original draft**, and the draft's framing that all heavy imports degrade gracefully was wrong for this one. |
-| `research_exporter.py` | Research data capture. Session gate persisted to disk (atomic write via `os.replace`), 6-hour auto-expiry (`DEFAULT_SESSION_TTL_SEC`), `publish_event()` explicitly guaranteed never to raise into hot paths (camera/audio/Gemini/turn code) |
-
-### Standalone YOLO + hand-tracking microservice — `yolo_service/`
-
-Deployed **independently** from the main backend, as its own Fly app (`ai-glasses-yolo-perception`, own `Dockerfile` + `fly.toml`, `internal_port = 8080`). **The main backend no longer talks to it:** the detector clients (`yolo_client.py`, `hand_client.py`, `yolo_seg_client.py`, `yoloe_client.py`), `perception_fusion.py`, the `PERCEPTION_STATE` message and the `ENABLE_YOLO` / `YOLO_SERVICE_URL` config were removed. Gemini now answers visual questions from the camera frame alone. The service code remains in this repo but nothing in the main backend calls it.
-
-It's an authenticated FastAPI app (`yolo_service/app.py`) running YOLOv8n (`ultralytics`, CPU by default) for object detection and, in the same process, MediaPipe hand-landmark tracking (`hand_landmarker.task`) behind a separate opt-in flag (`ENABLE_HAND_TRACKING`). `GET /healthz` is unauthenticated for the platform health probe; everything else requires the shared `YOLO_SERVICE_TOKEN`.
-
-**Was it running during P01/P02?** (Historical — describes the builds before the detector clients were removed.) The main backend's `fly.toml` already had `ENABLE_YOLO='true'` and `YOLO_SERVICE_URL` pointed at `ai-glasses-yolo-perception.fly.dev` as of commit `a33eab8` (the build both P01 and P02 likely ran, per `PROJECT_CONTEXT.md` §7) — the commit that added `yolo_service/` (`7a84056`, 2026-08-10) predates it. So the config was in place. **[VERIFY]** whether the separate `ai-glasses-yolo-perception` Fly app was actually deployed and reachable at session time is operational/deployment history this audit can't confirm from source alone — worth a lead check if it matters for the writeup.
-
-### Frontend (researcher dashboard)
-| File | Role |
-|---|---|
-| `templates/index.html` | **Live** dashboard markup |
-| `static/main.js` | **Live** dashboard logic |
-
-> ⚠️ Root-level `index.html` and `main.js` are **orphaned copies**. Editing them does nothing. The live files are under `templates/` and `static/`.
-
-### Research platform
-Standalone **Next.js** app — 11-table Prisma schema on Neon (Postgres), `/api/ingest` endpoint, session handshake to the realtime backend. Dark-themed dashboard.
+| **Glasses firmware** (camera, thermal, IMU) | Working | [`compile/compile.ino`](./compile/compile.ino) |
+| **Cloud backend** (Gemini Live, turn handling) | Deployed on Fly.io | [`app_main.py`](./app_main.py) |
+| **Browser field-test page** | Working | `/test` · [`static/field_test.js`](./static/field_test.js) |
+| **Trial recorder, scorer, viewer** | Working | [`trial_recorder.py`](./trial_recorder.py) · [`trial_scorer.py`](./trial_scorer.py) · `/trials` |
+| **Landmark maps** | Experimental condition | [`landmark_graph.py`](./landmark_graph.py) |
+| **Depth / obstacle sensing** | ❌ Not built. Guidance is not backed by depth. | — |
+| **Outdoor navigation** (crosswalks, traffic lights) | ❌ Inherited from upstream, not tested by us | `workflow_*.py` |
 
 ---
 
-## Two dependency files — read this before installing
+## 🚀 Introduction
 
-| File | What it is | Deploys? |
-|---|---|---|
-| `requirements-cloud.txt` | FastAPI, google-genai, opencv-headless, numpy, Pillow, dotenv | ✅ **This is what runs in production** |
-| `requirements.txt` | torch, ultralytics, mediapipe, pyaudio, pygame, dashscope | ❌ Local workstation build only |
+People who are blind or have low vision often need a quick answer to a simple question: *what's in front of me? which way is the door? what does this sign say?* Multimodal models like Gemini can answer these from a camera image. Putting one on a person's face, though, raises problems a demo never shows:
 
-`app_main.py` wraps *most* heavy imports (torch/ultralytics/mediapipe/dashscope-path) in `try/except`, so those missing packages **disable features silently** rather than crashing. **`vision_backend.py` is the exception** — it's imported unconditionally (see the Repository layout table above) and its default backend needs Pillow, which is why `requirements-cloud.txt` pins it even though it looks like an odd inclusion in an otherwise torch-free list.
+- **Stale answers.** A streaming model can confidently describe a frame from many seconds ago. In one pilot session it described *the floor for 27 seconds* while the camera faced a wall.
+- **Unreliable turns.** Without a clear "I'm done talking" signal, the model waits for silence that never comes and only sometimes replies.
+- **No way to check.** If you can't see which frame the model saw, you can't tell a vision mistake from a timing mistake.
 
-**Consequence:** a significant portion of this repo did not run during P01 or P02. Confirm a feature was actually active before debugging it.
+✨ **What this project contributes:**
+
+1. **A working end-to-end system:** ESP32-S3 glasses streaming camera and thermal to a cloud backend, with spoken questions and answers through a phone.
+2. **Frame pinning:** each question is grounded in the newest camera frame, and only if it is under 3 seconds old. It's a per-trial switch, so it can be tested as an A/B condition.
+3. **Research infrastructure:** a trial recorder, an automatic scorer and a viewer that show, for every answer, the exact frame and settings the model was given.
+4. **Honest pilot findings** from sessions with blind and low-vision participants (below).
 
 ---
 
-## Running locally
+## 🛰️ How it works
 
-**There is no `.env.example` in this repo** — `.env` is gitignored and no template is committed. Env vars below were read directly from `os.getenv`/`os.environ` calls across `app_main.py`, `gemini_live_client.py`, and `research_exporter.py`.
+<div align="center">
+  <img src="docs/figures/system.svg" alt="System diagram: glasses and phone stream to a FastAPI backend on Fly.io, which talks to Gemini Live and writes a trial archive" width="90%">
+  <div style="width:90%; text-align:justify; margin-top:6px;">
+    <b>Fig. 1 —</b> System overview. The glasses send camera and thermal frames over a single WebSocket. Speech and spoken replies go through the phone. The backend rotates every frame once at ingest, attaches a fresh frame to each question, forwards it to Gemini Live, and records everything for later analysis.
+  </div>
+</div>
+
+<br>
+
+<div align="center">
+  <img src="docs/figures/turn.svg" alt="One question end to end: hold to talk, release, pin a frame, Gemini answers, spoken reply" width="90%">
+  <div style="width:90%; text-align:justify; margin-top:6px;">
+    <b>Fig. 2 —</b> One question, end to end. Releasing the button ends the turn explicitly, the newest frame is pinned to it, and the reply streams back as audio. Our main latency metric runs from the end of speech to the first audio of the reply.
+  </div>
+</div>
+
+---
+
+## 📊 What we found
+
+From two pilot sessions (P01, P02) with blind and low-vision participants. This is a **feasibility pilot with a small n**, so these are observations, not population claims.
+
+| Finding | What it means |
+|---|---|
+| 🕰️ **Stale grounding is the core failure** | The model attended to old frames buried in a long session. It's a *context* problem, not a network problem, which is why we now pin a fresh frame to every question. |
+| 📉 **Better metrics ≠ better experience** | Between sessions, latency and frame rate improved, and the participant's experience got *worse*. We now track system metrics and user outcomes separately. |
+| 🔁 **Most "interruptions" weren't real** | 163 of 251 turns logged as "user interrupted" came from a firmware race in how turns ended. |
+| 🎙️ **Participants wanted to choose when it listens** | Both participants, unprompted, asked for wake-word activation after the always-on mic picked up nearby conversation. The phone and `/test` page now use push-to-talk. |
+| ⚠️ **Guidance without depth is a safety gap** | The system could suggest movement with no obstacle or depth check. We flag this rather than ship guidance we can't back up. |
+
+Full reasoning, decisions and dead ends: [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md).
+
+---
+
+## 🔬 Research tooling
+
+| Tool | What it does |
+|---|---|
+| **`/test` field-test page** | A tester opens a link in Safari. The phone becomes the camera, mic, speaker and compass, using the same wire protocol as the glasses and the iOS app. |
+| **Trial recorder** | Logs every question, answer, frame sent to the model, and the config actually in force (not what was requested), so a mislabelled condition gets caught. |
+| **Auto-scorer** | Groups each question with its answer window and scores it with a Gemini judge. Distances are checked by a deterministic rule, never by the judge. |
+| **`/trials` viewer** | Step through a trial turn by turn and see the frame the model saw for each answer. |
+| **Per-trial conditions** | Switch frame pinning or landmark maps on or off per trial. Both arms run on the same build and the same machine. |
+
+---
+
+## ⚡ Quick start
 
 ```bash
-pip install -r requirements-cloud.txt
-# required: GEMINI_API_KEY
-# optional (all have defaults): AI_BACKEND, AUDIO_STALE_AFTER_MS, GEMINI_VIDEO_INTERVAL_SEC,
-#   LATENCY_LOG_CSV, RESEARCH_FRAME_SAMPLE_INTERVAL_SEC, RESEARCH_SESSION_DEFAULT_TTL_SEC,
-#   RESEARCH_SESSION_SHARED_SECRET, RESEARCH_SESSION_STATE_PATH, STABILITY_TEST_TOKEN,
-#   THERMAL_FACT_MAX_AGE_SEC, VISION_FRAME_MAX_AGE_SEC, VISION_MIN_INTERVAL_SEC,
-#   RESEARCH_INGEST_PATH, RESEARCH_PLATFORM_URL,
-#   DASHSCOPE_API_KEY, GENERAL_DET_CONF, STABILITY_MODE (defaults true)
-python3 app_main.py
+git clone https://github.com/shanhtetsan/ai-glasses-research.git
+cd ai-glasses-research
+
+python -m venv venv && source venv/bin/activate
+pip install -r requirements-cloud.txt      # the production stack (no torch)
+
+echo "GEMINI_API_KEY=your-key" > .env
+python3 app_main.py                        # dashboard on http://localhost:8081
 ```
 
-Dashboard: `http://localhost:8081/` (`app_main.py`'s `if __name__ == "__main__"` block hardcodes `port=8081`; `fly.toml`'s `internal_port` and the `Dockerfile`'s `EXPOSE` agree)
+> [!NOTE]
+> `requirements.txt` is the older local workstation stack (torch, YOLO, local Whisper). It is **not** what runs in production. Env vars, endpoints and deploy steps are in the [developer guide](./docs/DEVELOPER_GUIDE.md).
 
-### Firmware
-Flash `compile.ino` via Arduino IDE with the XIAO ESP32-S3 board package. The
-Arduino build system compiles the vendored WebSocket fork from the sketch
-folder; no separate ArduinoWebsockets installation is required. WiFi
-credentials (`WIFI_SSID`, `WIFI_PASS`) and the backend host (`SERVER_HOST`) are
-hardcoded plaintext constants near the top of `compile/compile.ino` (~line
-42-44) — edit them there before flashing.
+**Firmware:** open [`compile/compile.ino`](./compile/compile.ino) in the Arduino IDE with the XIAO ESP32-S3 board package, set your own WiFi and server host, and flash. The patched WebSocket library is vendored in the sketch folder.
 
-Note `#define STABILITY_MODE 1` (line 24). **Correction:** this does *not* make `/api/camera` a no-op. `handle_researcher_camera_cmd()` (compile.ino ~L779) and the `/api/camera` handler (`app_main.py` ~L2386) both explicitly carve `SET:FRAMESIZE=` and `SET:FPS=` out of the STABILITY_MODE block — those two are "compiled in regardless of STABILITY_MODE" per the firmware's own comment. Only the legacy sensor-tuning fields (`quality`, `exposure_auto`, `exposure_value`, `gain_ceiling`, `aec2`, `ae_level`) are blocked (HTTP 409) under STABILITY_MODE. See `PROJECT_CONTEXT.md` §3.2 — this is the Camera Researcher Control feature, implemented but not yet flash-tested.
+**Tests:** `PYTHONPATH=. venv/bin/python tests/<file>.py`
 
 ---
 
-## Deployment
+## 🔧 Hardware
 
-Fly.io — `ai-glasses-for-research.fly.dev`
-Object storage: Fly Tigris (frame durability)
-Database (research platform): Neon Postgres via Prisma
+| Part | Model | Role |
+|---|---|---|
+| Microcontroller | Seeed XIAO ESP32-S3 Sense | WiFi, 8 MB PSRAM |
+| Camera | OV2640 | Scene capture |
+| Thermal | MLX90640 (32×24) | Heat map of the scene |
+| IMU | MPU-6050 (I2C) | Head motion and orientation |
+| Audio | Phone (iOS app or Safari) | Push-to-talk mic and spoken replies |
 
-Single machine, no horizontal scaling. See above.
-
----
-
-## Key API surface
-
-Extracted from `@app.get/post/websocket` decorators in `app_main.py` — confirmed complete as of this audit.
-
-**WebSocket:** `/ws/camera_thermal` · `/ws_audio` · `/ws/camera` · `/ws/viewer` · `/ws/thermal` · `/ws/thermal_viewer` · `/ws_ui` · `/ws`
-
-**HTTP:** `/api/health` · `/api/camera-freshness` · `/api/audio-freshness` · `/latency/metrics` · `/api/recording` · `/api/vision` · `/internal/research-session` · `/api/settings` · `/api/camera` · `/api/restart` · `/api/command` · `/api/imu-validation` · `/api/thermal-display`
-
-**Corrected:** the original list omitted `/internal/research-session`. `/api/perception/latest`, `/api/perception/hands/latest` and `/api/yolo/detections` were removed with the detector clients.
-
-`/api/camera` is **not** a no-op under `STABILITY_MODE` — see "Running locally" above.
+<!-- 📷 Add a photo of the glasses here: docs/figures/glasses.jpg -->
 
 ---
 
-## Current status
+## 📂 Code structure
 
-**Working:** end-to-end capture → AI → speech pipeline; two participant sessions completed and analyzed (P01, P02); researcher dashboard; research data export.
+```text
+.
+├── compile/                  # ESP32-S3 firmware (camera, thermal, IMU) + vendored WebSocket fork
+├── app_main.py               # FastAPI backend: WebSockets, Gemini Live, turn handling
+├── gemini_live_client.py     # Gemini Live session, rotation and resumption
+├── perception_orientation.py # One-time frame rotation at ingest
+├── trial_recorder.py         # Records every turn, frame and config
+├── trial_scorer.py           # Gemini-judge scoring per question window
+├── trial_storage.py          # R2 backup
+├── landmark_graph.py         # Landmark maps (experimental condition)
+├── phone_capture.py          # Imports the phone's own copy of a trial
+├── static/ · templates/      # Dashboard, /test field-test page, /trials viewer
+├── tests/                    # Test suite (plain Python, no pytest)
+└── docs/                     # Developer guide, figures, devlog template
+```
 
-**Known issues — see `PROJECT_CONTEXT.md` §4 for full detail:**
+---
 
-| Issue | Impact |
+## 👥 Team
+
+**BMCC (CUNY) undergraduate research** · Advisor: **Prof. Hao Tang** · Research mentor: **Prof. Jiawei Liu**
+Participant testing in partnership with **VISIONS / Services for the Blind and Visually Impaired**, New York City.
+
+| | |
 |---|---|
-| Stale grounding | Model describes old frames. **Core failure mode.** |
-| Camera mirroring (`set_hmirror`) | Left/right guidance may be **inverted**. Confirmed still set to `1` (on) in `compile.ino` line 842 as of this audit — **unconfirmed fix, still live.** |
-| Turn-finalization race | 163/251 "interrupted" turns were false positives |
-| No depth validation | Movement guidance isn't backed by obstacle sensing. **Safety-relevant.** |
-| ESP32 heap fragmentation | Device-side instability; backend fixes can't touch it |
+| **Project lead** | Shan Htet San |
+| **Contributors** | Ian, Md, Phone |
 
----
+Development log: [`DEVLOG.md`](./DEVLOG.md) · Team tasks: [`TEAM_OPS.md`](./TEAM_OPS.md) · New contributors: [`ONBOARDING.md`](./ONBOARDING.md)
 
-## Research framing
+## 🙏 Acknowledgements
 
-Feasibility pilot, small n. Findings support **within-participant contrasts and rate estimates only** — not population inference. Target: CSUN Assistive Technology 2027.
+This project began as a fork of [**OpenAIglasses_for_Navigation**](https://github.com/AI-FanGe/OpenAIglasses_for_Navigation) by AI-FanGe (MIT). We replaced its Chinese voice stack and local Qwen pipeline with Gemini Live in the cloud, and added the phone audio path, frame pinning and the trial tooling. Some upstream modules (blind-path, crosswalk and traffic-light workflows) are still in the repo but are not part of what we deploy or test.
 
-Prior work: UNav (arXiv 2209.11336) · AnyLoc (arXiv 2308.00688) · LightGlue (arXiv 2306.13643) · OpenEQA (CVPR 2024) · AlanaVLM
+Related work that shaped our thinking: [WalkVLM](https://github.com/xiaoyuan1996/walkvlm), UNav, AnyLoc, OpenEQA.
 
----
+## 📄 License
 
-
-## Team
-
-| Role | Person |
-|---|---|
-| Advisor | Prof. Hao Tang |
-| Research mentor | Prof. Jiawei Liu |
-| Contributors | Shan, Ian, Md, Phone |
-
-Task ownership and current assignments: [`TEAM_OPS.md`](./TEAM_OPS.md)
-Development log: [`DEVLOG.md`](./DEVLOG.md)
+[MIT](./LICENSE). Upstream copyright is retained.
