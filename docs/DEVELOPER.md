@@ -1,4 +1,6 @@
-# AI Smart Glasses for Blind and Low-Vision Navigation
+# Developer guide — AI Smart Glasses backend
+
+> Moved here from the old top-level README. The top-level README is now the project overview.
 
 Wearable glasses that describe surroundings and give spoken navigation guidance to blind and low-vision (BLV) users, using on-device sensors and a multimodal AI model.
 
@@ -188,7 +190,7 @@ Extracted from `@app.get/post/websocket` decorators in `app_main.py` — confirm
 | Issue | Impact |
 |---|---|
 | Stale grounding | Model describes old frames. **Core failure mode.** |
-| Camera mirroring (`set_hmirror`) | Left/right guidance may be **inverted**. Confirmed still set to `1` (on) in `compile.ino` line 842 as of this audit — **unconfirmed fix, still live.** |
+| Camera mirroring (`set_hmirror`) | **Not a bug.** A team hardware test on 2026-10-25 found `set_hmirror(s, 1)` (`compile.ino:806`) does not invert left/right in answers. Do not "fix" it. |
 | Turn-finalization race | 163/251 "interrupted" turns were false positives |
 | No depth validation | Movement guidance isn't backed by obstacle sensing. **Safety-relevant.** |
 | ESP32 heap fragmentation | Device-side instability; backend fixes can't touch it |

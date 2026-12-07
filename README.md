@@ -1,196 +1,144 @@
 <div align="center">
 
-# AI Smart Glasses for Blind and Low-Vision Navigation
+# AI Smart Glasses for Blind and Low-Vision Walkers
 
-**Ask a question out loud. Get a spoken answer about what's actually in front of you.**
+**Open, programmable research glasses that warn a blind walker in time, and point the right way.**
 
-Wearable camera glasses + a cloud backend + Gemini Live, built and field-tested by an undergraduate research team at BMCC (CUNY).
+![status](https://img.shields.io/badge/status-pilot-orange)
+![python](https://img.shields.io/badge/python-3.11-blue)
+![fastapi](https://img.shields.io/badge/backend-FastAPI%20on%20Fly.io-009688)
+![model](https://img.shields.io/badge/model-Gemini%20Live-4285F4)
+![device](https://img.shields.io/badge/device-ESP32--S3-E7352C)
+![app](https://img.shields.io/badge/app-iOS%20(Swift)-black)
+![license](https://img.shields.io/badge/license-MIT-green)
 
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](#-quick-start)
-[![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)](#-how-it-works)
-[![ESP32-S3](https://img.shields.io/badge/ESP32--S3-firmware-E7352C?logo=espressif&logoColor=white)](#-hardware)
-[![Gemini Live](https://img.shields.io/badge/Gemini_Live-multimodal-8E75B2?logo=googlegemini&logoColor=white)](#-how-it-works)
-[![Fly.io](https://img.shields.io/badge/deployed_on-Fly.io-7B3BE2)](#-quick-start)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+BMCC / CUNY undergraduate research · Advisor: Prof. Hao Tang · Mentor: Prof. Jiawei Liu<br>
+Participant testing with **VISIONS / Services for the Blind and Visually Impaired**, New York City
 
-[How it works](#-how-it-works) • [What we found](#-what-we-found) • [Research tooling](#-research-tooling) • [Quick start](#-quick-start) • [Hardware](#-hardware) • [Team](#-team)
+<img src="docs/figures/glasses_exploded.png" width="85%" alt="Exploded illustration of the 3D-printed glasses: RGB camera, thermal sensor, 6-axis IMU and Wi-Fi microcontroller, powered by a USB-C power bank">
+
+<sub><b>Figure 1.</b> What is inside the glasses. Illustration of the 3D-printed frame with each part pulled out.</sub>
 
 </div>
-
-<div align="center">
-  <img src="docs/figures/glasses_exploded.png" alt="Exploded view of the 3D-printed glasses: thermal sensor, RGB camera, 6-axis IMU and Wi-Fi microcontroller on the frame, powered by a USB-C power bank" width="90%">
-</div>
-
-> [!IMPORTANT]
-> This is a **research prototype**, not an assistive product. It is tested indoors, under supervision, with a researcher present. Do not rely on it for unsupervised navigation.
 
 ---
 
-## 🔥 Latest updates
+## Updates
+- **2026-12** — Human labeling of WalkVLM test frames started (Label Studio): object, danger level, what to do, with a box around each hazard. CRSP Winter oral presentation (Dec 9).
+- **2026-11** — Direction test: drawing clock lines on the image raises side-hazard direction accuracy (left 4/26 → 11/26, right 14/39 → 19/39).
+- **2026-11** — Independent re-evaluation of WalkStream's released generator on all 1,007 WRD test clips ([results](#walkstream-re-evaluation)).
+- **2026-10** — iOS companion app: hold-to-talk, spoken replies, works with the screen off. Trial recorder: every question, frame and answer saved and replayable.
+- **2026-08** — Pilot sessions with blind and low-vision participants (P01 at VISIONS, P02 at BMCC). 62-minute continuous run.
 
-| When | Milestone |
+---
+
+## Hardware
+
+| Part | What it enables |
 |---|---|
-| 🆕 2026.11 | **Field test from a browser.** Open `/test` in Safari and the phone's camera, mic and compass run a full trial. Nothing to install. Push-to-talk now ends each turn explicitly, so replies arrive every time. |
-| 🗺️ 2026.11 | **Landmark maps.** Stand at a spot, point the phone, name a landmark. The map (with compass bearings) can be sent with each question as an experimental condition. |
-| 🧪 2026.10 | **Trial archive.** Every turn, the exact frame the model saw, and the settings in force are recorded, auto-scored by a Gemini judge, and backed up to R2. Conditions (like frame pinning on/off) are set per trial, so both arms of an experiment run on one deploy. |
-| 📌 2026.10 | **Pin a fresh frame to every question.** Our fix for stale answers (see below). |
-| 👥 2026.08 | **First two pilot sessions** with blind and low-vision participants (VISIONS, NYC and BMCC). 72 logged cases grouped into 15 recurring failure patterns. |
-| 🔊 2026.07 | **Full voice loop on real hardware:** mic → model → speaker, with camera and thermal streaming over one shared WebSocket. |
-| 🌱 2026.06 | **Forked** from [OpenAIglasses_for_Navigation](https://github.com/AI-FanGe/OpenAIglasses_for_Navigation) and rebuilt for English, the cloud, and Gemini Live. |
+| RGB camera | Forward view of the walking path for the vision-language model |
+| Thermal sensor (MLX90640, 32×24) | Detects people and hot surfaces, including in low light |
+| 6-axis IMU (MPU-6050) | Tracks head direction and movement |
+| Wi-Fi microcontroller (XIAO ESP32-S3) | Streams camera, thermal and motion data to the server |
+| USB-C power bank | Powers the glasses through one cable |
+| Phone (iOS app) | Microphone, spoken replies and vibration feedback |
 
-## ✅ Status at a glance
-
-| Part | Status | Where |
+|  | Box prototype | Slim prototype |
 |---|---|---|
-| **Glasses firmware** (camera, thermal, IMU) | Working | [`compile/compile.ino`](./compile/compile.ino) |
-| **Cloud backend** (Gemini Live, turn handling) | Deployed on Fly.io | [`app_main.py`](./app_main.py) |
-| **Browser field-test page** | Working | `/test` · [`static/field_test.js`](./static/field_test.js) |
-| **Trial recorder, scorer, viewer** | Working | [`trial_recorder.py`](./trial_recorder.py) · [`trial_scorer.py`](./trial_scorer.py) · `/trials` |
-| **Landmark maps** | Experimental condition | [`landmark_graph.py`](./landmark_graph.py) |
-| **Depth / obstacle sensing** | ❌ Not built. Guidance is not backed by depth. | — |
-| **Outdoor navigation** (crosswalks, traffic lights) | ❌ Inherited from upstream, not tested by us | `workflow_*.py` |
+| RGB camera | ✓ | ✓ |
+| Thermal sensor | ✓ | — |
+| IMU | ✓ | ✓ |
+| Used at VISIONS | ✓ | — |
+| Power | USB-C power bank | USB-C power bank |
 
 ---
 
-## 🚀 Introduction
+## How it works
 
-People who are blind or have low vision often need a quick answer to a simple question: *what's in front of me? which way is the door? what does this sign say?* Multimodal models like Gemini can answer these from a camera image. Putting one on a person's face, though, raises problems a demo never shows:
+<p align="center"><img src="docs/figures/system.svg" width="85%" alt="System overview"></p>
+<p align="center"><sub><b>Figure 2.</b> System overview. Glasses and phone connect to a FastAPI backend on Fly.io, which talks to Gemini Live and saves every trial to the archive.</sub></p>
 
-- **Stale answers.** A streaming model can confidently describe a frame from many seconds ago. In one pilot session it described *the floor for 27 seconds* while the camera faced a wall.
-- **Unreliable turns.** Without a clear "I'm done talking" signal, the model waits for silence that never comes and only sometimes replies.
-- **No way to check.** If you can't see which frame the model saw, you can't tell a vision mistake from a timing mistake.
+<p align="center"><img src="docs/figures/turn.svg" width="85%" alt="One question end to end"></p>
+<p align="center"><sub><b>Figure 3.</b> One question, end to end: hold to talk → release → the freshest frame is pinned to the question → Gemini answers → spoken reply on the phone.</sub></p>
 
-✨ **What this project contributes:**
-
-1. **A working end-to-end system:** ESP32-S3 glasses streaming camera and thermal to a cloud backend, with spoken questions and answers through a phone.
-2. **Frame pinning:** each question is grounded in the newest camera frame, and only if it is under 3 seconds old. It's a per-trial switch, so it can be tested as an A/B condition.
-3. **Research infrastructure:** a trial recorder, an automatic scorer and a viewer that show, for every answer, the exact frame and settings the model was given.
-4. **Honest pilot findings** from sessions with blind and low-vision participants (below).
+<!-- TODO Figure 4: what the glasses capture — camera frame, thermal frame and head direction from the same moment. -->
 
 ---
 
-## 🛰️ How it works
+## Results so far
 
-<div align="center">
-  <img src="docs/figures/system.svg" alt="System diagram: glasses and phone stream to a FastAPI backend on Fly.io, which talks to Gemini Live and writes a trial archive" width="90%">
-  <div style="width:90%; text-align:justify; margin-top:6px;">
-    <b>Fig. 1 —</b> System overview. The glasses send camera and thermal frames over a single WebSocket. Speech and spoken replies go through the phone. The backend rotates every frame once at ingest, attaches a fresh frame to each question, forwards it to Gemini Live, and records everything for later analysis.
-  </div>
-</div>
+All numbers are from a small pilot. They describe this system and these samples, not blind walkers in general.
 
-<br>
+### Direction of side hazards
+Single frame per clip from the WalkVLM WRD test set. An answer is correct if it is within one clock hour of the direction in the human-written warning.
 
-<div align="center">
-  <img src="docs/figures/turn.svg" alt="One question end to end: hold to talk, release, pin a frame, Gemini answers, spoken reply" width="90%">
-  <div style="width:90%; text-align:justify; margin-top:6px;">
-    <b>Fig. 2 —</b> One question, end to end. Releasing the button ends the turn explicitly, the newest frame is pinned to it, and the reply streams back as audio. Our main latency metric runs from the end of speech to the first audio of the reply.
-  </div>
-</div>
+| Hazard side | n | Plain image | With clock lines |
+|---|---|---|---|
+| Left | 26 | 4 (15%) | 11 (42%) |
+| Right | 39 | 14 (36%) | 19 (49%) |
 
----
+<!-- TODO Figure 5: frame-vs-answer grid (frame with clock lines · human warning · WalkStream output · ours plain · ours with lines, marked right/wrong). -->
 
-## 📊 What we found
+### WalkStream re-evaluation
+WalkStream's released reminder generator, run with the authors' own test script on all 1,007 WRD test clips.
 
-From two pilot sessions (P01, P02) with blind and low-vision participants. This is a **feasibility pilot with a small n**, so these are observations, not population claims.
-
-| Finding | What it means |
-|---|---|
-| 🕰️ **Stale grounding is the core failure** | The model attended to old frames buried in a long session. It's a *context* problem, not a network problem, which is why we now pin a fresh frame to every question. |
-| 📉 **Better metrics ≠ better experience** | Between sessions, latency and frame rate improved, and the participant's experience got *worse*. We now track system metrics and user outcomes separately. |
-| 🔁 **Most "interruptions" weren't real** | 163 of 251 turns logged as "user interrupted" came from a firmware race in how turns ended. |
-| 🎙️ **Participants wanted to choose when it listens** | Both participants, unprompted, asked for wake-word activation after the always-on mic picked up nearby conversation. The phone and `/test` page now use push-to-talk. |
-| ⚠️ **Guidance without depth is a safety gap** | The system could suggest movement with no obstacle or depth check. We flag this rather than ship guidance we can't back up. |
-
-Full reasoning, decisions and dead ends: [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md).
-
----
-
-## 🔬 Research tooling
-
-| Tool | What it does |
-|---|---|
-| **`/test` field-test page** | A tester opens a link in Safari. The phone becomes the camera, mic, speaker and compass, using the same wire protocol as the glasses and the iOS app. |
-| **Trial recorder** | Logs every question, answer, frame sent to the model, and the config actually in force (not what was requested), so a mislabelled condition gets caught. |
-| **Auto-scorer** | Groups each question with its answer window and scores it with a Gemini judge. Distances are checked by a deterministic rule, never by the judge. |
-| **`/trials` viewer** | Step through a trial turn by turn and see the frame the model saw for each answer. |
-| **Per-trial conditions** | Switch frame pinning or landmark maps on or off per trial. Both arms run on the same build and the same machine. |
-
----
-
-## ⚡ Quick start
-
-```bash
-git clone https://github.com/shanhtetsan/ai-glasses-research.git
-cd ai-glasses-research
-
-python -m venv venv && source venv/bin/activate
-pip install -r requirements-cloud.txt      # the production stack (no torch)
-
-echo "GEMINI_API_KEY=your-key" > .env
-python3 app_main.py                        # dashboard on http://localhost:8081
-```
-
-> [!NOTE]
-> `requirements.txt` is the older local workstation stack (torch, YOLO, local Whisper). It is **not** what runs in production. Env vars, endpoints and deploy steps are in the [developer guide](./docs/DEVELOPER_GUIDE.md).
-
-**Firmware:** open [`compile/compile.ino`](./compile/compile.ino) in the Arduino IDE with the XIAO ESP32-S3 board package, set your own WiFi and server host, and flash. The patched WebSocket library is vendored in the sketch folder.
-
-**Tests:** `PYTHONPATH=. venv/bin/python tests/<file>.py`
-
----
-
-## 🔧 Hardware
-
-| Part | Model | Role |
+| | ROUGE-1 | ROUGE-L |
 |---|---|---|
-| Microcontroller | Seeed XIAO ESP32-S3 Sense | WiFi, 8 MB PSRAM |
-| Camera | OV2640 | Scene capture |
-| Thermal | MLX90640 (32×24) | Heat map of the scene |
-| IMU | MPU-6050 (I2C) | Head motion and orientation |
-| Audio | Phone (iOS app or Safari) | Push-to-talk mic and spoken replies |
+| WalkStream generator | 0.405 | 0.371 |
+| One fixed sentence, image ignored | 0.413 | 0.382 |
 
-Power comes from a USB-C power bank. The frame is 3D-printed.
+- Every output (1,007 / 1,007) says "11 o'clock".
+- On the 734 clips whose warning gives a direction, it is right on 416, exactly as many as always answering "11 o'clock".
+- Takeaway: word-overlap scores cannot tell this model from a constant answer, so we score each part of a warning directly.
 
----
+### Pilot sessions
+- Median time from the end of the user's question to the first spoken audio: **≈ 2.2 s**, measured on the device.
+- Most wrong answers happened when the object had left the camera's view.
+- Participants asked for steady guidance while walking and for control over when the glasses listen.
 
-## 📂 Code structure
-
-```text
-.
-├── compile/                  # ESP32-S3 firmware (camera, thermal, IMU) + vendored WebSocket fork
-├── app_main.py               # FastAPI backend: WebSockets, Gemini Live, turn handling
-├── gemini_live_client.py     # Gemini Live session, rotation and resumption
-├── perception_orientation.py # One-time frame rotation at ingest
-├── trial_recorder.py         # Records every turn, frame and config
-├── trial_scorer.py           # Gemini-judge scoring per question window
-├── trial_storage.py          # R2 backup
-├── landmark_graph.py         # Landmark maps (experimental condition)
-├── phone_capture.py          # Imports the phone's own copy of a trial
-├── static/ · templates/      # Dashboard, /test field-test page, /trials viewer
-├── tests/                    # Test suite (plain Python, no pytest)
-└── docs/                     # Developer guide, figures, devlog template
-```
+<!-- TODO Figure 6: results panel — direction bars with the always-11 baseline, and a latency histogram. -->
 
 ---
 
-## 👥 Team
+## Contributions
+1. **An open, programmable glasses platform** with camera, thermal and motion sensing, audio on the phone, and a trial recorder that saves every question with its frame, answer and timing so any test can be replayed.
+2. **An independent re-evaluation of WalkStream** on all 1,007 WRD test clips, showing that its direction output is constant and that ROUGE does not separate it from a fixed sentence.
+3. **Per-part scoring of walking warnings** (object, direction, danger, action) and a simple visual prompt, clock lines, that improves side-hazard direction on our test sample.
+4. **A pilot with blind and low-vision participants**, indoors, with on-device latency measurement.
 
-**BMCC (CUNY) undergraduate research** · Advisor: **Prof. Hao Tang** · Research mentor: **Prof. Jiawei Liu**
-Participant testing in partnership with **VISIONS / Services for the Blind and Visually Impaired**, New York City.
+We do not propose a new model or a new dataset, and we do not claim to outperform WalkVLM.
 
-| | |
+## Limitations
+- Small samples: 26 left and 39 right clips in the direction test; pilot participants indoors only.
+- One frame per clip; motion over time is not used yet.
+- Human labels are in progress and have not yet been checked for agreement between labelers.
+- No depth sensing: distances and "the path is clear" statements are not verified.
+
+## Privacy
+Faces in published images are blurred. Trial data is stored in project storage and is not released.
+
+---
+
+## Getting started
+Developer setup, the repository layout, environment variables and the API list are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md). New team members start with [`ONBOARDING.md`](ONBOARDING.md) and [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
+
+## Team
+| Role | People |
 |---|---|
-| **Project lead** | Shan Htet San |
-| **Contributors** | Ian, Md, Phone |
+| Advisor | Prof. Hao Tang |
+| Research mentor | Prof. Jiawei Liu |
+| Student lead | Shan Htet San |
+| Contributors | Ian, Md, Phone, Evis, Austin, Kirk, Anthony |
 
-Development log: [`DEVLOG.md`](./DEVLOG.md) · Team tasks: [`TEAM_OPS.md`](./TEAM_OPS.md) · New contributors: [`ONBOARDING.md`](./ONBOARDING.md)
+## Acknowledgements
+Supported by the CUNY Research Scholars Program (CRSP) at BMCC. Thanks to the participants and staff at VISIONS. We build on WalkVLM (Yuan et al., ICCV 2025) and its released data.
 
-## 🙏 Acknowledgements
-
-This project began as a fork of [**OpenAIglasses_for_Navigation**](https://github.com/AI-FanGe/OpenAIglasses_for_Navigation) by AI-FanGe (MIT). We replaced its Chinese voice stack and local Qwen pipeline with Gemini Live in the cloud, and added the phone audio path, frame pinning and the trial tooling. Some upstream modules (blind-path, crosswalk and traffic-light workflows) are still in the repo but are not part of what we deploy or test.
-
-Related work that shaped our thinking: [WalkVLM](https://github.com/xiaoyuan1996/walkvlm), UNav, AnyLoc, OpenEQA.
-
-## 📄 License
-
-[MIT](./LICENSE). Upstream copyright is retained.
+## Citation
+```bibtex
+@misc{htetsan2026aiglasses,
+  title  = {AI Smart Glasses for Blind and Low-Vision Walkers},
+  author = {Htet San, Shan and others},
+  year   = {2026},
+  howpublished = {\url{https://github.com/shanhtetsan/ai-glasses-research}}
+}
+```
