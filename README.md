@@ -61,15 +61,23 @@ Participant testing with **VISIONS / Services for the Blind and Visually Impaire
 <p align="center"><img src="docs/figures/turn.svg" width="85%" alt="One question end to end"></p>
 <p align="center"><sub><b>Figure 3.</b> One question, end to end: hold to talk → release → the freshest frame is pinned to the question → Gemini answers → spoken reply on the phone.</sub></p>
 
-<!-- TODO Figure 4: what the glasses capture — camera frame, thermal frame and head direction from the same moment. -->
+<!-- TODO figure: what the glasses capture — camera frame, thermal frame and head direction from the same moment. -->
 
 ---
 
 ## Results so far
 
-All numbers are from a small pilot. They describe this system and these samples, not blind walkers in general.
+All numbers are from a small indoor pilot. They describe this system and these samples, not blind walkers in general.
 
-### Direction of side hazards
+### Which side is the hazard on?
+
+<p align="center"><img src="docs/figures/results_direction.svg" width="75%" alt="Grouped bar chart: direction accuracy for left hazards rises from 4/26 to 11/26 with clock lines, and for right hazards from 14/39 to 19/39"></p>
+<p align="center"><sub><b>Figure 4.</b> Side-hazard direction accuracy with a plain image vs. the same image with clock lines drawn on. One frame per clip; correct = within ±1 clock hour of the human warning. Error bars: 95% Wilson intervals.</sub></p>
+
+Clock lines help on both sides, most on the left (15% → 42%). The intervals are wide at this sample size, so this is a promising cue, not a solved problem.
+
+<details><summary>Show the numbers</summary>
+
 Single frame per clip from the WalkVLM WRD test set. An answer is correct if it is within one clock hour of the direction in the human-written warning.
 
 | Hazard side | n | Plain image | With clock lines |
@@ -77,9 +85,17 @@ Single frame per clip from the WalkVLM WRD test set. An answer is correct if it 
 | Left | 26 | 4 (15%) | 11 (42%) |
 | Right | 39 | 14 (36%) | 19 (49%) |
 
-<!-- TODO Figure 5: frame-vs-answer grid (frame with clock lines · human warning · WalkStream output · ours plain · ours with lines, marked right/wrong). -->
+</details>
 
-### WalkStream re-evaluation
+### Re-checking a published model
+
+<p align="center"><img src="docs/figures/results_walkstream.svg" width="90%" alt="Two panels: (a) a fixed sentence scores slightly higher than WalkStream on ROUGE-1 and ROUGE-L; (b) WalkStream's direction accuracy, 416 of 734, equals always answering 11 o'clock"></p>
+<p align="center"><sub><b>Figure 5.</b> WalkStream's released generator on all 1,007 WRD test clips, run with the authors' own script. (a) A single fixed sentence that ignores the image scores slightly higher on ROUGE. (b) Every output says "11 o'clock"; on the 734 clips whose warning gives a direction, its accuracy equals always answering "11 o'clock". Error bars: 95% Wilson intervals.</sub></p>
+
+Word-overlap scores cannot tell this model from a constant answer, so we score each part of a warning (object, direction, danger, action) on its own.
+
+<details><summary>Show the numbers</summary>
+
 WalkStream's released reminder generator, run with the authors' own test script on all 1,007 WRD test clips.
 
 | | ROUGE-1 | ROUGE-L |
@@ -89,14 +105,14 @@ WalkStream's released reminder generator, run with the authors' own test script 
 
 - Every output (1,007 / 1,007) says "11 o'clock".
 - On the 734 clips whose warning gives a direction, it is right on 416, exactly as many as always answering "11 o'clock".
-- Takeaway: word-overlap scores cannot tell this model from a constant answer, so we score each part of a warning directly.
 
-### Pilot sessions
+</details>
+
+### Pilot sessions with blind and low-vision participants
+
 - Median time from the end of the user's question to the first spoken audio: **≈ 2.2 s**, measured on the device.
 - Most wrong answers happened when the object had left the camera's view.
 - Participants asked for steady guidance while walking and for control over when the glasses listen.
-
-<!-- TODO Figure 6: results panel — direction bars with the always-11 baseline, and a latency histogram. -->
 
 ---
 
