@@ -17,6 +17,10 @@ Wearable camera glasses + a cloud backend + Gemini Live, built and field-tested 
 
 </div>
 
+<div align="center">
+  <img src="docs/figures/glasses_exploded.png" alt="Exploded view of the 3D-printed glasses: thermal sensor, RGB camera, 6-axis IMU and Wi-Fi microcontroller on the frame, powered by a USB-C power bank" width="90%">
+</div>
+
 > [!IMPORTANT]
 > This is a **research prototype**, not an assistive product. It is tested indoors, under supervision, with a researcher present. Do not rely on it for unsupervised navigation.
 
@@ -145,7 +149,7 @@ python3 app_main.py                        # dashboard on http://localhost:8081
 | IMU | MPU-6050 (I2C) | Head motion and orientation |
 | Audio | Phone (iOS app or Safari) | Push-to-talk mic and spoken replies |
 
-<!-- 📷 Add a photo of the glasses here: docs/figures/glasses.jpg -->
+Power comes from a USB-C power bank. The frame is 3D-printed.
 
 ---
 
