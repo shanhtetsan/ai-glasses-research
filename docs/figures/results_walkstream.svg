@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1000" height="330" rx="16" fill="#ffffff"/>
+  <text x="30" y="42" font-size="20" font-weight="700" fill="#0f172a">We re-ran a published model (WalkStream): it gave the same direction every time</text>
+  <text x="30" y="66" font-size="13" fill="#64748b">Released generator, authors' own test script, all 1,007 WalkVLM test clips</text>
+  <g stroke="#e2e8f0" stroke-width="1"><line x1="330" y1="90" x2="330" y2="260"/><line x1="660" y1="90" x2="660" y2="260"/></g>
+  <!-- panel 1 -->
+  <text x="170" y="112" font-size="13" font-weight="700" fill="#64748b" text-anchor="middle" letter-spacing="1">ITS ANSWERS</text>
+  <text x="170" y="172" font-size="44" font-weight="800" fill="#ea580c" text-anchor="middle">1,007 / 1,007</text>
+  <text x="170" y="202" font-size="15" fill="#0f172a" text-anchor="middle">said "11 o'clock"</text>
+  <text x="170" y="224" font-size="12" fill="#64748b" text-anchor="middle">no matter what was in the video</text>
+  <!-- panel 2 -->
+  <text x="495" y="112" font-size="13" font-weight="700" fill="#64748b" text-anchor="middle" letter-spacing="1">WORD-MATCH SCORE (ROUGE-L)</text>
+  <text x="355" y="142" font-size="13" fill="#334155">WalkStream model</text>
+  <rect x="355" y="148" width="178" height="24" rx="4" fill="#94a3b8"/><text x="541" y="165" font-size="13" font-weight="700" fill="#334155">0.371</text>
+  <text x="355" y="200" font-size="13" fill="#334155">One fixed sentence, image ignored</text>
+  <rect x="355" y="206" width="183" height="24" rx="4" fill="#ea580c"/><text x="546" y="223" font-size="13" font-weight="700" fill="#9a3412">0.382</text>
+  <text x="495" y="252" font-size="12" fill="#64748b" text-anchor="middle">the sentence that ignores the image scores higher</text>
+  <!-- panel 3 -->
+  <text x="830" y="112" font-size="13" font-weight="700" fill="#64748b" text-anchor="middle" letter-spacing="1">DIRECTION CORRECT</text>
+  <text x="685" y="142" font-size="13" fill="#334155">WalkStream model</text>
+  <rect x="685" y="148" width="136" height="24" rx="4" fill="#94a3b8"/><text x="829" y="165" font-size="13" font-weight="700" fill="#334155">416 of 734</text>
+  <text x="685" y="200" font-size="13" fill="#334155">Always answering "11 o'clock"</text>
+  <rect x="685" y="206" width="136" height="24" rx="4" fill="#ea580c"/><text x="829" y="223" font-size="13" font-weight="700" fill="#9a3412">416 of 734</text>
+  <text x="830" y="252" font-size="12" fill="#64748b" text-anchor="middle">exactly the same: 11 o'clock is just a common answer</text>
+  <rect x="30" y="278" width="940" height="38" rx="10" fill="#eff6ff"/>
+  <text x="500" y="302" font-size="14" fill="#1e3a8a" text-anchor="middle"><tspan font-weight="700">So we score each part of a warning on its own:</tspan> object · direction · danger · what to do</text>
+</svg>

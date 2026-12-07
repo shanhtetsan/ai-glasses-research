@@ -67,9 +67,16 @@ Participant testing with **VISIONS / Services for the Blind and Visually Impaire
 
 ## Results so far
 
-All numbers are from a small pilot. They describe this system and these samples, not blind walkers in general.
+All numbers are from a small indoor pilot. They describe this system and these samples, not blind walkers in general.
 
-### Direction of side hazards
+### Which side is the hazard on?
+
+<p align="center"><img src="docs/figures/results_direction.svg" width="90%" alt="Bar chart: with clock lines drawn on the image, left-side direction accuracy rises from 15% (4 of 26) to 42% (11 of 26) and right-side from 36% (14 of 39) to 49% (19 of 39)"></p>
+
+We ask the AI where a side hazard is, as a clock direction. Drawing clock lines on the image almost triples accuracy on the left side. It's a real gain, but not yet good enough to guide a walk.
+
+<details><summary>Show the numbers</summary>
+
 Single frame per clip from the WalkVLM WRD test set. An answer is correct if it is within one clock hour of the direction in the human-written warning.
 
 | Hazard side | n | Plain image | With clock lines |
@@ -77,9 +84,16 @@ Single frame per clip from the WalkVLM WRD test set. An answer is correct if it 
 | Left | 26 | 4 (15%) | 11 (42%) |
 | Right | 39 | 14 (36%) | 19 (49%) |
 
-<!-- TODO Figure 5: frame-vs-answer grid (frame with clock lines · human warning · WalkStream output · ours plain · ours with lines, marked right/wrong). -->
+</details>
 
-### WalkStream re-evaluation
+### Re-checking a published model
+
+<p align="center"><img src="docs/figures/results_walkstream.svg" width="90%" alt="WalkStream said 11 o'clock on all 1,007 clips; a fixed sentence scores higher on ROUGE-L (0.382 vs 0.371); its direction accuracy, 416 of 734, equals always answering 11 o'clock"></p>
+
+WalkStream looks fine on its usual word-match score. Tested clip by clip, it gives the same direction every time. That's why we score each part of a warning on its own instead of counting matching words.
+
+<details><summary>Show the numbers</summary>
+
 WalkStream's released reminder generator, run with the authors' own test script on all 1,007 WRD test clips.
 
 | | ROUGE-1 | ROUGE-L |
@@ -89,14 +103,14 @@ WalkStream's released reminder generator, run with the authors' own test script 
 
 - Every output (1,007 / 1,007) says "11 o'clock".
 - On the 734 clips whose warning gives a direction, it is right on 416, exactly as many as always answering "11 o'clock".
-- Takeaway: word-overlap scores cannot tell this model from a constant answer, so we score each part of a warning directly.
 
-### Pilot sessions
-- Median time from the end of the user's question to the first spoken audio: **≈ 2.2 s**, measured on the device.
-- Most wrong answers happened when the object had left the camera's view.
-- Participants asked for steady guidance while walking and for control over when the glasses listen.
+</details>
 
-<!-- TODO Figure 6: results panel — direction bars with the always-11 baseline, and a latency histogram. -->
+### Pilot sessions with blind and low-vision participants
+
+<p align="center"><img src="docs/figures/results_pilot.svg" width="90%" alt="About 2.2 seconds median from end of question to first spoken word; a 62-minute continuous run; most wrong answers came after the object left the camera's view"></p>
+
+Participants also asked for steady guidance while walking, and for control over when the glasses listen.
 
 ---
 
