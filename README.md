@@ -61,7 +61,7 @@ Participant testing with **VISIONS / Services for the Blind and Visually Impaire
 <p align="center"><img src="docs/figures/turn.svg" width="85%" alt="One question end to end"></p>
 <p align="center"><sub><b>Figure 3.</b> One question, end to end: hold to talk → release → the freshest frame is pinned to the question → Gemini answers → spoken reply on the phone.</sub></p>
 
-<!-- TODO Figure 4: what the glasses capture — camera frame, thermal frame and head direction from the same moment. -->
+<!-- TODO figure: what the glasses capture — camera frame, thermal frame and head direction from the same moment. -->
 
 ---
 
