@@ -115,7 +115,7 @@ We do not propose a new model or a new dataset, and we do not claim to outperfor
 - No depth sensing: distances and "the path is clear" statements are not verified.
 
 ## Privacy
-Faces in published images are blurred. Trial data is stored in project storage and is not released.
+Participant testing runs under the project's IRB agreements. Faces in published images are blurred. Trial data is stored in project storage and is not released.
 
 ---
 
