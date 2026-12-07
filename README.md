@@ -1,216 +1,144 @@
-# AI Smart Glasses for Blind and Low-Vision Navigation
+<div align="center">
 
-Wearable glasses that describe surroundings and give spoken navigation guidance to blind and low-vision (BLV) users, using on-device sensors and a multimodal AI model.
+# AI Smart Glasses for Blind and Low-Vision Walkers
 
-**BMCC undergraduate research** · Advisor: Prof. Hao Tang · Participant testing in partnership with **VISIONS/Services for the Blind and Visually Impaired**, NYC.
+**Open, programmable research glasses that warn a blind walker in time, and point the right way.**
 
-> **New here? Read [`ONBOARDING.md`](./ONBOARDING.md) first, then [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md).**
-> `PROJECT_CONTEXT.md` holds the design decisions and known failure modes. The code will not tell you why it's shaped this way.
+![status](https://img.shields.io/badge/status-pilot-orange)
+![python](https://img.shields.io/badge/python-3.11-blue)
+![fastapi](https://img.shields.io/badge/backend-FastAPI%20on%20Fly.io-009688)
+![model](https://img.shields.io/badge/model-Gemini%20Live-4285F4)
+![device](https://img.shields.io/badge/device-ESP32--S3-E7352C)
+![app](https://img.shields.io/badge/app-iOS%20(Swift)-black)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+BMCC / CUNY undergraduate research · Advisor: Prof. Hao Tang · Mentor: Prof. Jiawei Liu<br>
+Participant testing with **VISIONS / Services for the Blind and Visually Impaired**, New York City
+
+<img src="docs/figures/glasses_exploded.png" width="85%" alt="Exploded illustration of the 3D-printed glasses: RGB camera, thermal sensor, 6-axis IMU and Wi-Fi microcontroller, powered by a USB-C power bank">
+
+<sub><b>Figure 1.</b> What is inside the glasses. Illustration of the 3D-printed frame with each part pulled out.</sub>
+
+</div>
 
 ---
 
-## How it works
-
-```
-┌─────────────────────────────┐
-│  GLASSES  (XIAO ESP32-S3)   │
-│  camera · thermal · IMU     │
-│  mic · speaker              │
-└──────────────┬──────────────┘
-               │  2 persistent WebSockets
-               │  wsCamThermal  ·  wsAud
-               ▼
-┌─────────────────────────────┐         ┌──────────────────┐
-│  BACKEND  (FastAPI, Fly.io) │ ◄─────► │  Gemini Live API │
-│  stateful singleton         │         │  scene guidance  │
-└──────────────┬──────────────┘         └──────────────────┘
-               │
-               ▼
-┌─────────────────────────────┐
-│  RESEARCHER DASHBOARD       │
-│  Session · Diagnostics      │
-└─────────────────────────────┘
-```
-
-The device streams camera, thermal, and audio to the backend. The backend forwards them to Google's Gemini Live API, which returns spoken guidance streamed back to the device speaker. A browser dashboard lets a researcher monitor and control a live session.
-
-**The backend is a stateful singleton.** It holds live sockets and session state in memory. It cannot be horizontally scaled — one machine only.
+## Updates
+- **2026-12** — Human labeling of WalkVLM test frames started (Label Studio): object, danger level, what to do, with a box around each hazard. CRSP Winter oral presentation (Dec 9).
+- **2026-11** — Direction test: drawing clock lines on the image raises side-hazard direction accuracy (left 4/26 → 11/26, right 14/39 → 19/39).
+- **2026-11** — Independent re-evaluation of WalkStream's released generator on all 1,007 WRD test clips ([results](#walkstream-re-evaluation)).
+- **2026-10** — iOS companion app: hold-to-talk, spoken replies, works with the screen off. Trial recorder: every question, frame and answer saved and replayable.
+- **2026-08** — Pilot sessions with blind and low-vision participants (P01 at VISIONS, P02 at BMCC). 62-minute continuous run.
 
 ---
 
 ## Hardware
 
-| Component | Part | Role |
+| Part | What it enables |
+|---|---|
+| RGB camera | Forward view of the walking path for the vision-language model |
+| Thermal sensor (MLX90640, 32×24) | Detects people and hot surfaces, including in low light |
+| 6-axis IMU (MPU-6050) | Tracks head direction and movement |
+| Wi-Fi microcontroller (XIAO ESP32-S3) | Streams camera, thermal and motion data to the server |
+| USB-C power bank | Powers the glasses through one cable |
+| Phone (iOS app) | Microphone, spoken replies and vibration feedback |
+
+|  | Box prototype | Slim prototype |
 |---|---|---|
-| MCU | XIAO ESP32-S3 Sense | Dual-core 240 MHz, WiFi, 8 MB PSRAM |
-| Camera | OV2640 | Scene capture |
-| Thermal | MLX90640 (24×32) | Thermal array |
-| IMU | MPU-6050 (GY-521 breakout, I2C) | Orientation / motion — replaced ICM42688/SPI; `compile.ino`'s file header comment still says ICM42688, code does not |
-| Mic | PDM | User speech |
-| Speaker | MAX98357A (I2S) | Guidance playback |
-
-Wiring: [`wiring_diagram.png`](./wiring_diagram.png) — **not yet committed.** The lead has this file locally and will add it; link is left in place for when it lands.
+| RGB camera | ✓ | ✓ |
+| Thermal sensor | ✓ | — |
+| IMU | ✓ | ✓ |
+| Used at VISIONS | ✓ | — |
+| Power | USB-C power bank | USB-C power bank |
 
 ---
 
-## Repository layout
+## How it works
 
-All paths below confirmed against the working tree.
+<p align="center"><img src="docs/figures/system.svg" width="85%" alt="System overview"></p>
+<p align="center"><sub><b>Figure 2.</b> System overview. Glasses and phone connect to a FastAPI backend on Fly.io, which talks to Gemini Live and saves every trial to the archive.</sub></p>
 
-### Firmware
-| File | Role |
-|---|---|
-| `compile/compile.ino` | Entire device firmware — capture loop, both WebSocket clients, I2S playback, sensor reads |
-| `compile/ArduinoWebsockets.h`, `compile/tiny_websockets/`, and `compile/websockets_*.cpp` | Sketch-local patched fork of ArduinoWebsockets 0.5.4 |
+<p align="center"><img src="docs/figures/turn.svg" width="85%" alt="One question end to end"></p>
+<p align="center"><sub><b>Figure 3.</b> One question, end to end: hold to talk → release → the freshest frame is pinned to the question → Gemini answers → spoken reply on the phone.</sub></p>
 
-#### Vendored ArduinoWebsockets fork
-
-The firmware vendors ArduinoWebsockets 0.5.4 directly under `compile/` and
-includes it explicitly from `compile.ino`. Arduino compiles the vendored root
-`.cpp` files as part of the sketch, and the sketch-root include resolves its
-`tiny_websockets/` headers without consulting Library Manager. Do not replace it with the Library Manager
-copy: upstream 0.5.4 discards the byte count returned by ESP32
-`NetworkClient::write()` and then reports every WebSocket frame as successfully
-sent. A zero or partial TCP write can therefore leave an incomplete frame on
-the stream and desynchronize the receiver.
-
-The vendored fork makes the ESP transport require `written == requested`. It
-closes the TCP client after a zero or partial write, and the WebSocket endpoint
-propagates the closed transport as a failed `sendBinary()` or `ping()` call.
-The remaining source is unchanged from ArduinoWebsockets 0.5.4. Its upstream
-license is retained at `compile/ArduinoWebsockets-LICENSE.txt`.
-
-### Backend (Python / FastAPI)
-| File | Role |
-|---|---|
-| `app_main.py` | Main application (4,140 lines). All HTTP endpoints and WebSocket handlers |
-| `gemini_live_client.py` | Google Gemini Live API session management |
-| `stability_runtime.py` | Dependency-free wire-protocol / message-parsing primitives shared by the backend and its tests (mic-loss control frames, camera/thermal/IMU/status struct layouts) — not strictly "stability-mode flags," but does back the STABILITY_MODE-era hardening |
-| `perception_orientation.py` | Orientation / spatial reasoning helpers |
-| `vision_intent.py` | Phrase-level checks for whether an utterance needs a camera frame (`is_hand_perception_request`, `is_target_directed_request`). Pure string matching with no detector vocabulary; used by `is_explicit_vision_request()` in `app_main.py`. Tests in `tests/test_vision_intent.py`. |
-| `vision_backend.py` | **Hard dependency — imported unconditionally** at `app_main.py:253`, unlike the torch/mediapipe/dashscope imports a few lines above it, which are wrapped in `try/except` and degrade gracefully when absent. `vision_backend.py` has no such guard: if it or its dependencies are missing, the server fails to start. It's a switch point that reads `MODEL_BACKEND` (`gemini` → `gemini_client.py`, or `qwen` → loads a local Qwen2.5-Omni-3B onto MPS) and re-exports `stream_chat`/`OmniStreamPiece`. Note this is a **separate env var from `AI_BACKEND`** (see "Running locally") — `AI_BACKEND` picks the primary conversational pipeline (`gemini_live`/`gemini_regular`/`qwen`), `MODEL_BACKEND` picks what `vision_backend.py` re-exports for the non-`gemini_live` code paths. `requirements-cloud.txt` pins Pillow specifically because `gemini_client.py` (the default backend this module imports) decodes images via `PIL.Image`. **Omitted from the original draft**, and the draft's framing that all heavy imports degrade gracefully was wrong for this one. |
-| `research_exporter.py` | Research data capture. Session gate persisted to disk (atomic write via `os.replace`), 6-hour auto-expiry (`DEFAULT_SESSION_TTL_SEC`), `publish_event()` explicitly guaranteed never to raise into hot paths (camera/audio/Gemini/turn code) |
-
-### Standalone YOLO + hand-tracking microservice — `yolo_service/`
-
-Deployed **independently** from the main backend, as its own Fly app (`ai-glasses-yolo-perception`, own `Dockerfile` + `fly.toml`, `internal_port = 8080`). **The main backend no longer talks to it:** the detector clients (`yolo_client.py`, `hand_client.py`, `yolo_seg_client.py`, `yoloe_client.py`), `perception_fusion.py`, the `PERCEPTION_STATE` message and the `ENABLE_YOLO` / `YOLO_SERVICE_URL` config were removed. Gemini now answers visual questions from the camera frame alone. The service code remains in this repo but nothing in the main backend calls it.
-
-It's an authenticated FastAPI app (`yolo_service/app.py`) running YOLOv8n (`ultralytics`, CPU by default) for object detection and, in the same process, MediaPipe hand-landmark tracking (`hand_landmarker.task`) behind a separate opt-in flag (`ENABLE_HAND_TRACKING`). `GET /healthz` is unauthenticated for the platform health probe; everything else requires the shared `YOLO_SERVICE_TOKEN`.
-
-**Was it running during P01/P02?** (Historical — describes the builds before the detector clients were removed.) The main backend's `fly.toml` already had `ENABLE_YOLO='true'` and `YOLO_SERVICE_URL` pointed at `ai-glasses-yolo-perception.fly.dev` as of commit `a33eab8` (the build both P01 and P02 likely ran, per `PROJECT_CONTEXT.md` §7) — the commit that added `yolo_service/` (`7a84056`, 2026-08-10) predates it. So the config was in place. **[VERIFY]** whether the separate `ai-glasses-yolo-perception` Fly app was actually deployed and reachable at session time is operational/deployment history this audit can't confirm from source alone — worth a lead check if it matters for the writeup.
-
-### Frontend (researcher dashboard)
-| File | Role |
-|---|---|
-| `templates/index.html` | **Live** dashboard markup |
-| `static/main.js` | **Live** dashboard logic |
-
-> ⚠️ Root-level `index.html` and `main.js` are **orphaned copies**. Editing them does nothing. The live files are under `templates/` and `static/`.
-
-### Research platform
-Standalone **Next.js** app — 11-table Prisma schema on Neon (Postgres), `/api/ingest` endpoint, session handshake to the realtime backend. Dark-themed dashboard.
+<!-- TODO Figure 4: what the glasses capture — camera frame, thermal frame and head direction from the same moment. -->
 
 ---
 
-## Two dependency files — read this before installing
+## Results so far
 
-| File | What it is | Deploys? |
+All numbers are from a small pilot. They describe this system and these samples, not blind walkers in general.
+
+### Direction of side hazards
+Single frame per clip from the WalkVLM WRD test set. An answer is correct if it is within one clock hour of the direction in the human-written warning.
+
+| Hazard side | n | Plain image | With clock lines |
+|---|---|---|---|
+| Left | 26 | 4 (15%) | 11 (42%) |
+| Right | 39 | 14 (36%) | 19 (49%) |
+
+<!-- TODO Figure 5: frame-vs-answer grid (frame with clock lines · human warning · WalkStream output · ours plain · ours with lines, marked right/wrong). -->
+
+### WalkStream re-evaluation
+WalkStream's released reminder generator, run with the authors' own test script on all 1,007 WRD test clips.
+
+| | ROUGE-1 | ROUGE-L |
 |---|---|---|
-| `requirements-cloud.txt` | FastAPI, google-genai, opencv-headless, numpy, Pillow, dotenv | ✅ **This is what runs in production** |
-| `requirements.txt` | torch, ultralytics, mediapipe, pyaudio, pygame, dashscope | ❌ Local workstation build only |
+| WalkStream generator | 0.405 | 0.371 |
+| One fixed sentence, image ignored | 0.413 | 0.382 |
 
-`app_main.py` wraps *most* heavy imports (torch/ultralytics/mediapipe/dashscope-path) in `try/except`, so those missing packages **disable features silently** rather than crashing. **`vision_backend.py` is the exception** — it's imported unconditionally (see the Repository layout table above) and its default backend needs Pillow, which is why `requirements-cloud.txt` pins it even though it looks like an odd inclusion in an otherwise torch-free list.
+- Every output (1,007 / 1,007) says "11 o'clock".
+- On the 734 clips whose warning gives a direction, it is right on 416, exactly as many as always answering "11 o'clock".
+- Takeaway: word-overlap scores cannot tell this model from a constant answer, so we score each part of a warning directly.
 
-**Consequence:** a significant portion of this repo did not run during P01 or P02. Confirm a feature was actually active before debugging it.
+### Pilot sessions
+- Median time from the end of the user's question to the first spoken audio: **≈ 2.2 s**, measured on the device.
+- Most wrong answers happened when the object had left the camera's view.
+- Participants asked for steady guidance while walking and for control over when the glasses listen.
 
----
-
-## Running locally
-
-**There is no `.env.example` in this repo** — `.env` is gitignored and no template is committed. Env vars below were read directly from `os.getenv`/`os.environ` calls across `app_main.py`, `gemini_live_client.py`, and `research_exporter.py`.
-
-```bash
-pip install -r requirements-cloud.txt
-# required: GEMINI_API_KEY
-# optional (all have defaults): AI_BACKEND, AUDIO_STALE_AFTER_MS, GEMINI_VIDEO_INTERVAL_SEC,
-#   LATENCY_LOG_CSV, RESEARCH_FRAME_SAMPLE_INTERVAL_SEC, RESEARCH_SESSION_DEFAULT_TTL_SEC,
-#   RESEARCH_SESSION_SHARED_SECRET, RESEARCH_SESSION_STATE_PATH, STABILITY_TEST_TOKEN,
-#   THERMAL_FACT_MAX_AGE_SEC, VISION_FRAME_MAX_AGE_SEC, VISION_MIN_INTERVAL_SEC,
-#   RESEARCH_INGEST_PATH, RESEARCH_PLATFORM_URL,
-#   DASHSCOPE_API_KEY, GENERAL_DET_CONF, STABILITY_MODE (defaults true)
-python3 app_main.py
-```
-
-Dashboard: `http://localhost:8081/` (`app_main.py`'s `if __name__ == "__main__"` block hardcodes `port=8081`; `fly.toml`'s `internal_port` and the `Dockerfile`'s `EXPOSE` agree)
-
-### Firmware
-Flash `compile.ino` via Arduino IDE with the XIAO ESP32-S3 board package. The
-Arduino build system compiles the vendored WebSocket fork from the sketch
-folder; no separate ArduinoWebsockets installation is required. WiFi
-credentials (`WIFI_SSID`, `WIFI_PASS`) and the backend host (`SERVER_HOST`) are
-hardcoded plaintext constants near the top of `compile/compile.ino` (~line
-42-44) — edit them there before flashing.
-
-Note `#define STABILITY_MODE 1` (line 24). **Correction:** this does *not* make `/api/camera` a no-op. `handle_researcher_camera_cmd()` (compile.ino ~L779) and the `/api/camera` handler (`app_main.py` ~L2386) both explicitly carve `SET:FRAMESIZE=` and `SET:FPS=` out of the STABILITY_MODE block — those two are "compiled in regardless of STABILITY_MODE" per the firmware's own comment. Only the legacy sensor-tuning fields (`quality`, `exposure_auto`, `exposure_value`, `gain_ceiling`, `aec2`, `ae_level`) are blocked (HTTP 409) under STABILITY_MODE. See `PROJECT_CONTEXT.md` §3.2 — this is the Camera Researcher Control feature, implemented but not yet flash-tested.
+<!-- TODO Figure 6: results panel — direction bars with the always-11 baseline, and a latency histogram. -->
 
 ---
 
-## Deployment
+## Contributions
+1. **An open, programmable glasses platform** with camera, thermal and motion sensing, audio on the phone, and a trial recorder that saves every question with its frame, answer and timing so any test can be replayed.
+2. **An independent re-evaluation of WalkStream** on all 1,007 WRD test clips, showing that its direction output is constant and that ROUGE does not separate it from a fixed sentence.
+3. **Per-part scoring of walking warnings** (object, direction, danger, action) and a simple visual prompt, clock lines, that improves side-hazard direction on our test sample.
+4. **A pilot with blind and low-vision participants**, indoors, with on-device latency measurement.
 
-Fly.io — `ai-glasses-for-research.fly.dev`
-Object storage: Fly Tigris (frame durability)
-Database (research platform): Neon Postgres via Prisma
+We do not propose a new model or a new dataset, and we do not claim to outperform WalkVLM.
 
-Single machine, no horizontal scaling. See above.
+## Limitations
+- Small samples: 26 left and 39 right clips in the direction test; pilot participants indoors only.
+- One frame per clip; motion over time is not used yet.
+- Human labels are in progress and have not yet been checked for agreement between labelers.
+- No depth sensing: distances and "the path is clear" statements are not verified.
 
----
-
-## Key API surface
-
-Extracted from `@app.get/post/websocket` decorators in `app_main.py` — confirmed complete as of this audit.
-
-**WebSocket:** `/ws/camera_thermal` · `/ws_audio` · `/ws/camera` · `/ws/viewer` · `/ws/thermal` · `/ws/thermal_viewer` · `/ws_ui` · `/ws`
-
-**HTTP:** `/api/health` · `/api/camera-freshness` · `/api/audio-freshness` · `/latency/metrics` · `/api/recording` · `/api/vision` · `/internal/research-session` · `/api/settings` · `/api/camera` · `/api/restart` · `/api/command` · `/api/imu-validation` · `/api/thermal-display`
-
-**Corrected:** the original list omitted `/internal/research-session`. `/api/perception/latest`, `/api/perception/hands/latest` and `/api/yolo/detections` were removed with the detector clients.
-
-`/api/camera` is **not** a no-op under `STABILITY_MODE` — see "Running locally" above.
+## Privacy
+Participant testing runs under the project's IRB agreements. Faces in published images are blurred. Trial data is stored in project storage and is not released.
 
 ---
 
-## Current status
-
-**Working:** end-to-end capture → AI → speech pipeline; two participant sessions completed and analyzed (P01, P02); researcher dashboard; research data export.
-
-**Known issues — see `PROJECT_CONTEXT.md` §4 for full detail:**
-
-| Issue | Impact |
-|---|---|
-| Stale grounding | Model describes old frames. **Core failure mode.** |
-| Camera mirroring (`set_hmirror`) | Left/right guidance may be **inverted**. Confirmed still set to `1` (on) in `compile.ino` line 842 as of this audit — **unconfirmed fix, still live.** |
-| Turn-finalization race | 163/251 "interrupted" turns were false positives |
-| No depth validation | Movement guidance isn't backed by obstacle sensing. **Safety-relevant.** |
-| ESP32 heap fragmentation | Device-side instability; backend fixes can't touch it |
-
----
-
-## Research framing
-
-Feasibility pilot, small n. Findings support **within-participant contrasts and rate estimates only** — not population inference. Target: CSUN Assistive Technology 2027.
-
-Prior work: UNav (arXiv 2209.11336) · AnyLoc (arXiv 2308.00688) · LightGlue (arXiv 2306.13643) · OpenEQA (CVPR 2024) · AlanaVLM
-
----
-
+## Getting started
+Developer setup, the repository layout, environment variables and the API list are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md). New team members start with [`ONBOARDING.md`](ONBOARDING.md) and [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
 
 ## Team
-
-| Role | Person |
+| Role | People |
 |---|---|
 | Advisor | Prof. Hao Tang |
 | Research mentor | Prof. Jiawei Liu |
-| Contributors | Shan, Ian, Md, Phone |
+| Student lead | Shan Htet San |
+| Contributors | Ian, Md, Phone, Evis, Austin, Kirk, Anthony |
 
-Task ownership and current assignments: [`TEAM_OPS.md`](./TEAM_OPS.md)
-Development log: [`DEVLOG.md`](./DEVLOG.md)
+## Acknowledgements
+Supported by the CUNY Research Scholars Program (CRSP) at BMCC. Thanks to the participants and staff at VISIONS. We build on WalkVLM (Yuan et al., ICCV 2025) and its released data.
+
+## Citation
+```bibtex
+@misc{htetsan2026aiglasses,
+  title  = {AI Smart Glasses for Blind and Low-Vision Walkers},
+  author = {Htet San, Shan and others},
+  year   = {2026},
+  howpublished = {\url{https://github.com/shanhtetsan/ai-glasses-research}}
+}
+```

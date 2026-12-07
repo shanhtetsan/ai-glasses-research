@@ -6,7 +6,7 @@ Welcome. This gets you from zero to useful. Budget about two hours for Day 1.
 
 ## Read in this order
 
-1. **`README.md`** — what the system is and how the pieces connect.
+1. **`README.md`** — what the system is and how the pieces connect. The full technical tour (file map, env vars, API surface) is in **`docs/DEVELOPER.md`**.
 2. **This file** — how to get set up and how we work.
 3. **`PROJECT_CONTEXT.md`** — *the important one.* Why the system is shaped this way, what we already tried, what's broken and why. Skipping this means you will re-derive things we learned the hard way, or "fix" something that's intentional.
 4. **`TEAM_OPS.md`** — who owns what, and what you're assigned.
@@ -35,9 +35,9 @@ We are also a **research** project. We run sessions with real participants throu
 ```bash
 git clone [repo]
 cd [repo]
-pip install -r requirements-cloud.txt   # NOT requirements.txt — see README
+pip install -r requirements-cloud.txt   # NOT requirements.txt — see docs/DEVELOPER.md
 ```
-There is no `.env.example` — create `.env` yourself (it's gitignored). Minimum: `GEMINI_API_KEY=...`. See `README.md` → "Running locally" for the full optional-env-var list.
+There is no `.env.example` — create `.env` yourself (it's gitignored). Minimum: `GEMINI_API_KEY=...`. See `docs/DEVELOPER.md` → "Running locally" for the full optional-env-var list.
 
 ```bash
 python3 app_main.py

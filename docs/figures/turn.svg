@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="300" rx="16" fill="#ffffff"/>
+  <text x="30" y="40" font-size="13" font-weight="700" fill="#64748b" letter-spacing="1.5">ONE QUESTION, END TO END</text>
+
+  <!-- steps -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="30" y="70" width="160" height="110" rx="12" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="110" cy="94" r="14" fill="#22c55e"/><text x="110" y="99" font-size="14" font-weight="700" fill="#ffffff">1</text>
+    <text x="110" y="128" font-weight="700" fill="#14532d">Hold to talk</text>
+    <text x="110" y="148" fill="#334155">"What's in front</text>
+    <text x="110" y="166" fill="#334155">of me?"</text>
+
+    <rect x="222" y="70" width="160" height="110" rx="12" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="302" cy="94" r="14" fill="#22c55e"/><text x="302" y="99" font-size="14" font-weight="700" fill="#ffffff">2</text>
+    <text x="302" y="128" font-weight="700" fill="#14532d">Release</text>
+    <text x="302" y="148" fill="#334155">SPEECH_END ends</text>
+    <text x="302" y="166" fill="#334155">the turn explicitly</text>
+
+    <rect x="414" y="70" width="160" height="110" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <circle cx="494" cy="94" r="14" fill="#3b82f6"/><text x="494" y="99" font-size="14" font-weight="700" fill="#ffffff">3</text>
+    <text x="494" y="128" font-weight="700" fill="#1e3a8a">Pin a frame</text>
+    <text x="494" y="148" fill="#334155">newest camera frame,</text>
+    <text x="494" y="166" fill="#334155">skipped if &gt; 3 s old</text>
+
+    <rect x="606" y="70" width="160" height="110" rx="12" fill="#faf5ff" stroke="#a855f7" stroke-width="2"/>
+    <circle cx="686" cy="94" r="14" fill="#a855f7"/><text x="686" y="99" font-size="14" font-weight="700" fill="#ffffff">4</text>
+    <text x="686" y="128" font-weight="700" fill="#581c87">Gemini answers</text>
+    <text x="686" y="148" fill="#334155">grounded in that</text>
+    <text x="686" y="166" fill="#334155">exact frame</text>
+
+    <rect x="798" y="70" width="170" height="110" rx="12" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+    <circle cx="883" cy="94" r="14" fill="#22c55e"/><text x="883" y="99" font-size="14" font-weight="700" fill="#ffffff">5</text>
+    <text x="883" y="128" font-weight="700" fill="#14532d">Spoken reply</text>
+    <text x="883" y="148" fill="#334155">streams back to</text>
+    <text x="883" y="166" fill="#334155">the phone speaker</text>
+  </g>
+
+  <g stroke="#475569" stroke-width="2">
+    <line x1="192" y1="125" x2="218" y2="125" marker-end="url(#b)"/>
+    <line x1="384" y1="125" x2="410" y2="125" marker-end="url(#b)"/>
+    <line x1="576" y1="125" x2="602" y2="125" marker-end="url(#b)"/>
+    <line x1="768" y1="125" x2="794" y2="125" marker-end="url(#b)"/>
+  </g>
+
+  <!-- latency bracket -->
+  <path d="M302 205 L302 220 L883 220 L883 205" fill="none" stroke="#f97316" stroke-width="2"/>
+  <text x="592" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#9a3412">Primary latency metric: speech end to first reply audio</text>
+
+  <!-- recorder -->
+  <text x="500" y="282" text-anchor="middle" font-size="12" fill="#475569">The trial recorder logs every step, plus the exact frame and settings the model saw, so each answer can be checked later.</text>
+</svg>
