@@ -24,7 +24,7 @@ Tested with blind and low-vision participants at **VISIONS**, New York City
 ## What it does
 
 - **Answers questions about what's ahead.** Hold a button on the phone, ask, let go, and hear a spoken answer.
-- **Sees in the dark.** A heat sensor picks out people and hot surfaces when the camera can't.
+- **Works in low light.** A heat sensor detects people and warm objects when the camera image is too dark.
 - **Records every session** (each question, the camera frame it used, the answer, and the timing) so researchers can replay and score it.
 
 ## How it works
@@ -50,8 +50,7 @@ Tested with blind and low-vision participants at **VISIONS**, New York City
 ## Results so far
 
 - **About 2.2 s** from the end of a question to the first spoken word (median, measured on the phone).
-- Indoor navigation tests with blind and low-vision participants: most wrong answers came when the object had left the camera's view.
-- Drawing clock lines on the image helped the model say *which side* a hazard is on (left side: 4/26 → 11/26 correct).
+- In indoor tests with blind and low-vision participants, most wrong answers happened when the object was no longer in the camera's view.
 
 Small pilot, indoors only. Details, figures and limitations are in the research notes below.
 
