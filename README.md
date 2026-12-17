@@ -15,9 +15,9 @@
 BMCC / CUNY undergraduate research · Advisor: Prof. Hao Tang · Mentor: Prof. Jiawei Liu<br>
 Participant testing with **VISIONS / Services for the Blind and Visually Impaired**, New York City
 
-<img src="docs/figures/glasses_exploded.png" width="85%" alt="Exploded illustration of the 3D-printed glasses: RGB camera, thermal sensor, 6-axis IMU and Wi-Fi microcontroller, powered by a USB-C power bank">
+<img src="docs/figures/inside_real.png" width="85%" alt="The 3D-printed glasses and their parts: heat sensor (MLX90640), camera (OV3660), motion sensor, Wi-Fi computer (ESP32-S3) and a USB-C portable battery">
 
-<sub><b>Figure 1.</b> What is inside the glasses. Illustration of the 3D-printed frame with each part pulled out.</sub>
+<sub><b>Figure 1.</b> What is inside the glasses and what each part does.</sub>
 
 </div>
 
